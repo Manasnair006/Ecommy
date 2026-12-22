@@ -36,16 +36,19 @@ export default function Homepage(){
         }
         setTimeout(()=>{
             if(home.bestSeller.length === 0){
+                console.log("Home retry 1")
                 loadHome();
             }
         }, 1500)
         setTimeout(()=>{
             if(home.bestSeller.length === 0){
+                console.log("Home retry 2")
                 loadHome();
             }
         }, 3000)
         setTimeout(()=>{
             if(home.bestSeller.length === 0){
+                console.log("Home retry 3")
                 loadHome();
             }
         }, 4000)
