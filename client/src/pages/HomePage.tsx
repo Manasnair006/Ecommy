@@ -25,6 +25,7 @@ export default function Homepage(){
     const [home, setHome] = useState<HomeData>({bestSeller:[], categoriesData:[]})
     const [loading, setLoading] = useState(true)
 
+
     useEffect(() =>{
         async function loadHome(){
             const newData: HomeData = await fetchHome()
@@ -33,6 +34,21 @@ export default function Homepage(){
             }
             setLoading(false)
         }
+        setTimeout(()=>{
+            if(home.bestSeller.length === 0){
+                loadHome();
+            }
+        }, 1500)
+        setTimeout(()=>{
+            if(home.bestSeller.length === 0){
+                loadHome();
+            }
+        }, 3000)
+        setTimeout(()=>{
+            if(home.bestSeller.length === 0){
+                loadHome();
+            }
+        }, 4000)
         loadHome();  
     }, [])    
 

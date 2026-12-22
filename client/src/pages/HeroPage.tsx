@@ -3,9 +3,16 @@ import Hero from '../assets/Sunrise.jpg'
 import Footer from '../components/Footer'
 import NavBar from '../components/NavBar'
 import "../styles/tailwind.css"
+import { useEffect } from 'react'
+import api from '../config/api'
+import { HomeData } from './HomePage'
 
 function HeroPage() {
   const navigate = useNavigate()
+  useEffect(()=>{
+    api.get<HomeData>("/api/home")
+    console.log("Server startup done.")
+  }, [])
   return (
     <>
       <NavBar />
