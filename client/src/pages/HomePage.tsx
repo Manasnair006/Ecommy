@@ -26,34 +26,57 @@ export default function Homepage(){
     const [loading, setLoading] = useState(true)
 
 
-    useEffect(() =>{
-        async function loadHome(){
-            const newData: HomeData = await fetchHome()
-            if(newData){
-                setHome(newData)
+    useEffect(() => {
+        let cancelled = false;
+
+        const delay = (ms: number) =>
+            new Promise(resolve => setTimeout(resolve, ms));
+
+        async function loadHome() {
+            const maxAttempts = 4;
+
+            try {
+                for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+
+                    if (cancelled) return;
+
+                    try {
+                        console.log(`Home API attempt ${attempt}`);
+
+                        const newData: HomeData = await fetchHome();
+
+                        if (cancelled) return;
+
+                        if (newData) {
+                            setHome(newData);
+                            console.log("Home data loaded successfully");
+                            return;
+                        }
+
+                    } catch (error) {
+                        console.error(`Home API attempt ${attempt} failed:`, error);
+                    }
+
+                    if (attempt < maxAttempts) {
+                        console.log(`Retrying home API in ${attempt * 2} seconds...`);
+                        await delay(attempt * 2000);
+                    }
+                }
+
+            } finally {
+                if (!cancelled) {
+                    setLoading(false);
+                }
             }
-            setLoading(false)
         }
-        setTimeout(()=>{
-            if(home.bestSeller.length === 0){
-                console.log("Home retry 1")
-                loadHome();
-            }
-        }, 1500)
-        setTimeout(()=>{
-            if(home.bestSeller.length === 0){
-                console.log("Home retry 2")
-                loadHome();
-            }
-        }, 3000)
-        setTimeout(()=>{
-            if(home.bestSeller.length === 0){
-                console.log("Home retry 3")
-                loadHome();
-            }
-        }, 4000)
-        loadHome();  
-    }, [])    
+
+        loadHome();
+
+        return () => {
+            cancelled = true;
+        };
+
+    }, []);   
 
     if(loading){
         return(

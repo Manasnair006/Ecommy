@@ -36,49 +36,82 @@ export const AuthProvider = ({ children }: { children: ReactNode }) =>{
         }
     });
 
-    const checkAuth = async ()=>{
+    const checkAuth = async () => {
         const token = localStorage.getItem("token");
         const storedUser = localStorage.getItem("user");
 
-        // If there's neither a saved token nor user, visitor is not logged in
         if (!token && !storedUser) {
             setUser(null);
             setLoading(false);
             return;
         }
 
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 8000); // 8-sec safety timeout
+        const maxAttempts = 3;
 
-        try{
-            const response = await api.get("/api/auth/me", {
-                signal: controller.signal,
-            });
-            if(response.status == 200 && response.data.user){
-                setUser(response.data.user);
-                localStorage.setItem("user", JSON.stringify(response.data.user));
-            }else{
-                setUser(null);
-                localStorage.removeItem("user");
-                localStorage.removeItem("token");
-            }
-        }catch(err: any){
-            if(axios.isAxiosError(err)){
-                if(err.response?.status === 401 || err.response?.status === 403){
-                    setUser(null);
-                    localStorage.removeItem("user");
-                    localStorage.removeItem("token");
-                }else if(err.code === "ECONNABORTED" || err.name === "CanceledError"){
-                    console.warn("Auth check timed out, keeping cached session");
+        const delay = (ms: number) =>
+            new Promise(resolve => setTimeout(resolve, ms));
+
+        try {
+            for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+
+                try {
+                    console.log(`Auth check attempt ${attempt}`);
+
+                    const response = await api.get("/api/auth/me", {
+                        timeout: 45000
+                    });
+
+                    if (response.status === 200 && response.data.user) {
+                        setUser(response.data.user);
+                        localStorage.setItem(
+                            "user",
+                            JSON.stringify(response.data.user)
+                        );
+                    } else {
+                        setUser(null);
+                        localStorage.removeItem("user");
+                        localStorage.removeItem("token");
+                    }
+
+                    return;
+
+                } catch (err: any) {
+
+                    if (axios.isAxiosError(err)) {
+
+                        // Invalid or expired token: don't retry.
+                        if (err.response?.status === 401 ||
+                            err.response?.status === 403) {
+
+                            setUser(null);
+                            localStorage.removeItem("user");
+                            localStorage.removeItem("token");
+
+                            return;
+                        }
+
+                        console.error(
+                            `Auth attempt ${attempt} failed:`,
+                            err.message
+                        );
+                    } else {
+                        console.error("Auth check error:", err);
+                    }
+
+                    if (attempt < maxAttempts) {
+                        await delay(2000 * attempt);
+                    }
                 }
-            }else{
-                console.error("Auth check error:", err);
             }
-        }finally{
-            clearTimeout(timeoutId);
+
+            // All attempts failed.
+            // Keep cached user data if available.
+            console.warn("Auth validation failed. Keeping cached session.");
+
+        } finally {
             setLoading(false);
         }
-    }
+    };
 
     const login = async({email, password}:{email: string, password: string}) :Promise<{
         success: boolean;
